@@ -1,6 +1,7 @@
 // Lease Desk page script. Reads the form, runs the calculator, draws the results, and
 // gives the assistant two hooks: read this page, and fill in this form (with Undo).
 
+import "./busy.js";
 import { calculateLease, buildSchedule, normalizeInputs } from "./calc/ifrs16.js";
 import { commencementEntry, periodEntries, yearTotals } from "./calc/journal.js";
 import { vatOnSchedule } from "./calc/vat.js";

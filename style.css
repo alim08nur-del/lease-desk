@@ -159,3 +159,4 @@ tfoot th, tfoot td { font-weight: 700; border-bottom: 0; border-top: 1.5px solid
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
 #agent-app .ns-consent-actions button { white-space: nowrap; }
 #agent-app [data-ns-slot="agents"] { margin-top: 10px; }
+.busy:empty { display: none; }
