@@ -6,6 +6,7 @@ import { calculateLease, buildSchedule, normalizeInputs } from "./calc/ifrs16.js
 import { commencementEntry, periodEntries, yearTotals } from "./calc/journal.js";
 import { vatOnSchedule } from "./calc/vat.js";
 import { validateInputs } from "./calc/validate.js";
+import { assetWorkings } from "./lease-tools.js";
 import { registerPageHooks } from "./site-actions.js";
 
 const LEASE_FIELDS = [
@@ -380,6 +381,7 @@ export function getState() {
     errors: last.validation.errors,
     notes: last.validation.warnings,
     results: last.summary,
+    asset_workings: last.summary ? assetWorkings(normalizeInputs(last.inputs), last.summary) : null,
     at_commencement: last.years ? last.years.opening : null,
     first_year: last.years ? last.years.years[0] : null,
   };

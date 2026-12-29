@@ -130,6 +130,20 @@ for (const [w, h] of [[1440, 900], [768, 1000], [390, 844], [320, 640]]) {
   });
 }
 
+await check("the page tells the assistant how the asset is built", async () => {
+  const p = await open();
+  const got = await p.evaluate(async () => {
+    const { fillForm, getState } = await import("./app.js");
+    const filled = fillForm({ payment: 5000, periods: 20, payments_per_year: 4, rate_annual_pct: 10, timing: "advance", initial_direct_costs: 1200 });
+    return [filled.asset_workings, getState().asset_workings];
+  });
+  assert.equal(got[0], "74,894.46 lease liability + 5,000.00 first payment, made on day one + 1,200.00 direct costs = 81,094.46 right-of-use asset");
+  assert.equal(got[1], got[0]);
+  await put(p, "#payment", "-5");
+  assert.equal(await p.evaluate(async () => (await import("./app.js")).getState().asset_workings), null);
+  await p.close();
+});
+
 // ---- Assistant, with the scripted provider ----
 const log = [];
 await check("the agents fill in the page, answer, and refuse a bad lease", async () => {
