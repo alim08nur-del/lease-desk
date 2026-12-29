@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; frame-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Lease Desk: describe a lease, get the IFRS 16 accounting</title>
+  <meta name="description" content="Describe a lease in plain words. Agents turn it into a lease liability, a right-of-use asset, a schedule and balanced journal entries, with every number from open code.">
+  <meta name="theme-color" content="#0a3a32">
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip" href="#lease-form">Skip to the calculator</a>
+  <header class="top wrap">
+    <a class="brand" href="./" aria-label="Lease Desk, home"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="6" fill="#0a3a32"/><path d="M7 7v14h14" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M11 9l9 8" stroke="#f0b04a" stroke-width="2.4" stroke-linecap="round"/></svg><span>Lease Desk</span></a>
+    <nav aria-label="Sections">
+      <a href="#assistant">Ask</a>
+      <a href="#journal">Journal</a>
+      <a href="#schedule-h">Schedule</a>
+      <a href="#sites">For other sites</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="wrap hero" aria-labelledby="title">
+      <div class="say">
+        <h1 id="title">Describe the lease. Get&nbsp;the&nbsp;accounting.</h1>
+        <form id="lease-form" novalidate aria-describedby="form-hint">
+          <p class="sentence">
+            We pay <label><span class="sr-only">Payment per period (required)</span><input id="payment" name="payment" type="number" inputmode="decimal" step="any" min="0" value="1000" required></label>
+            <label><span class="sr-only">Currency label</span><input id="currency" name="currency" type="text" maxlength="12" value="" placeholder="USD" autocomplete="off"></label>
+            every <label><span class="sr-only">Payments per year (required)</span><select id="payments_per_year" name="payments_per_year">
+              <option value="12" selected>month</option><option value="4">quarter</option><option value="2">half-year</option><option value="1">year</option>
+            </select></label>,
+            <label><span class="sr-only">Number of payments (required)</span><input id="periods" name="periods" type="number" inputmode="numeric" step="1" min="1" max="600" value="36" required></label> times,
+            at the <label><span class="sr-only">Payment timing</span><select id="timing" name="timing"><option value="arrears" selected>end</option><option value="advance">start</option></select></label> of each <span id="unit">month</span>.
+            Our discount rate is <label><span class="sr-only">Annual discount rate in percent (required)</span><input id="rate_annual_pct" name="rate_annual_pct" type="number" inputmode="decimal" step="any" min="0" max="100" value="12" required></label>% a year.
+          </p>
+          <p class="note" id="form-hint">Change any underlined value. Results update as you type and stay in your browser.</p>
+          <details class="more" id="more">
+            <summary>Direct costs, incentives, VAT and other terms</summary>
+            <div class="grid">
+              <label>Rate convention
+                <select id="rate_convention" name="rate_convention"><option value="nominal" selected>Nominal: annual rate / payments</option><option value="effective">Effective: compounded</option></select></label>
+              <label>Initial direct costs <input id="initial_direct_costs" name="initial_direct_costs" type="number" inputmode="decimal" step="any" min="0" value="0"></label>
+              <label>Prepaid before the start <input id="prepaid" name="prepaid" type="number" inputmode="decimal" step="any" min="0" value="0"></label>
+              <label>Lease incentives received <input id="incentives" name="incentives" type="number" inputmode="decimal" step="any" min="0" value="0"></label>
+              <label>Residual value guarantee <input id="residual_guarantee" name="residual_guarantee" type="number" inputmode="decimal" step="any" min="0" value="0"></label>
+              <label>Depreciation periods <input id="depreciation_periods" name="depreciation_periods" type="number" inputmode="numeric" step="1" min="1" max="600" placeholder="same as payments"></label>
+              <label>VAT rate, % <input id="vat_rate_pct" name="vat_rate_pct" type="number" inputmode="decimal" step="any" min="0" max="100" value="12"></label>
+              <label class="check"><input id="show_vat" name="show_vat" type="checkbox"> Show VAT in the schedule</label>
+            </div>
+          </details>
+        </form>
+        <div id="change-bar" class="changebar" role="status" hidden>
+          <span id="change-text"></span>
+          <button type="button" id="undo">Undo</button>
+        </div>
+        <ul id="checks-list" class="checklist" aria-label="Checks"></ul>
+      </div>
+
+      <div class="answer" aria-labelledby="ans-h">
+        <p id="status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+        <h2 id="ans-h">Lease liability on day one</h2>
+        <p class="big" id="c-liability">-</p>
+        <div class="chart" id="chart" role="img" aria-label="Lease liability and right-of-use asset over the lease"></div>
+        <p class="legend"><span class="k1">Lease liability</span><span class="k2">Right-of-use asset</span></p>
+        <label class="scrub"><span id="scrub-text">Start</span><input id="scrub" type="range" min="0" max="36" value="0" step="1" aria-label="Period to look at"></label>
+      </div>
+
+      <dl class="facts">
+        <div><dt>Right-of-use asset</dt><dd id="c-rou">-</dd></div>
+        <div><dt>Total interest</dt><dd id="c-interest">-</dd></div>
+        <div><dt>Depreciation per period</dt><dd id="c-dep">-</dd></div>
+        <div><dt>First-year expense</dt><dd id="c-year">-</dd></div>
+        <div><dt>Due within 12 months</dt><dd id="c-current">-</dd></div>
+      </dl>
+    </section>
+
+    <section id="assistant" class="ask" aria-labelledby="assistant-heading">
+      <div class="wrap askgrid">
+        <div class="askside">
+          <h2 id="assistant-heading">Ask the desk</h2>
+          <p>Say it the way the contract says it. Three agents share the work, and none of them does arithmetic: every figure comes from the same code as this page.</p>
+          <dl class="agents">
+            <div><dt>Calculator</dt><dd>turns your words into inputs and fills in the page</dd></div>
+            <div><dt>Auditor</dt><dd>questions the inputs before anyone relies on them</dd></div>
+            <div><dt>Explainer</dt><dd>says why a figure is what it is</dd></div>
+          </dl>
+          <div class="samples" aria-label="Questions to try">
+            <button type="button" data-ask="We rent a warehouse: 5,000 USD a quarter for 5 years, paid at the start of each quarter, 10% a year. Put it on the page.">We rent a warehouse: 5,000 a quarter for 5 years, paid up front</button>
+            <button type="button" data-ask="Check the lease on this page. Would an auditor question anything?">Would an auditor question anything?</button>
+            <button type="button" data-ask="Write the journal entries for the first period of this lease.">Write the first journal entries</button>
+            <button type="button" data-ask="Explain in plain words why the interest gets smaller every period.">Why does interest get smaller?</button>
+          </div>
+        </div>
+        <div class="askmain">
+          <p id="assistant-status" role="status">Connecting the assistant. If this message stays, it could not load; the calculator works without it.</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div data-ns-slot="settings"></div>
+            <div data-ns-slot="chat"></div>
+            <details class="agenttree"><summary>Watch the agents work</summary><div data-ns-slot="agents"></div></details>
+          </div>
+          <p class="assistant-note">Your messages and the lease on this page go to the AI provider you choose, on your own key. The key stays in this browser.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="journal" class="wrap block" aria-labelledby="journal-h">
+      <div class="head">
+        <h2 id="journal-h">Journal entries</h2>
+        <label class="inline">Period <input id="period" type="number" min="1" max="600" step="1" value="1" inputmode="numeric"></label>
+        <button type="button" id="copy-journal">Copy</button>
+      </div>
+      <div id="journal-body" class="journals"></div>
+    </section>
+
+    <section class="wrap block" aria-labelledby="years-h">
+      <h2 id="years-h">By lease year</h2>
+      <div class="tablewrap" tabindex="0" role="region" aria-labelledby="years-h">
+        <table id="years"><caption class="sr-only">Payments, interest, depreciation and closing liability by lease year</caption>
+          <thead><tr><th scope="col">Year</th><th scope="col">Payments</th><th scope="col">Interest</th><th scope="col">Depreciation</th><th scope="col">Total expense</th><th scope="col">Closing liability</th><th scope="col">Due within 12 months</th><th scope="col">Due later</th></tr></thead>
+          <tbody id="years-body"></tbody></table>
+      </div>
+    </section>
+
+    <section class="wrap block" aria-labelledby="schedule-h">
+      <div class="head">
+        <h2 id="schedule-h">Schedule</h2>
+        <button type="button" id="download-csv">Download CSV</button>
+      </div>
+      <div class="tablewrap" tabindex="0" role="region" aria-labelledby="schedule-h">
+        <table id="schedule">
+          <caption class="sr-only">Lease schedule by period: liability, interest, principal and depreciation, rounded to cents</caption>
+          <thead><tr id="schedule-head"></tr></thead>
+          <tbody id="schedule-body"></tbody>
+          <tfoot><tr id="schedule-foot"></tr></tfoot>
+        </table>
+      </div>
+      <button type="button" id="show-all" hidden></button>
+      <p class="note" id="advance-note" hidden></p>
+      <p class="note" id="vat-note" hidden>VAT is shown for information only. It is not part of the lease liability.</p>
+    </section>
+
+    <section class="wrap block" aria-labelledby="explain-h">
+      <h2 id="explain-h">How this was calculated</h2>
+      <div id="explain-body"></div>
+    </section>
+
+    <section id="sites" class="wrap block sites" aria-labelledby="sites-h">
+      <div>
+        <h2 id="sites-h">Your site can ask this desk</h2>
+        <p>Lease Desk is an open agent network. A property portal, an ERP help page or a tax adviser's site can add it as one more tool of its own assistant. The visitor agrees first, the network runs in their browser, and the figures come from the code on this site.</p>
+        <p>Shared with every site: lease figures, schedule rows, journal entries, input checks and VAT. Never shared: the form on this page.</p>
+        <p id="demo" hidden>See it work: <a id="demo-link" href="./">Quayside</a>, a made-up landlord's site, asks this desk what an office lease does to a balance sheet.</p>
+      </div>
+      <div class="address">
+        <h3>Network address</h3>
+        <code id="network-url">lease_calc</code>
+        <button type="button" id="copy-url">Copy address</button>
+        <p><a href="./agent-manifest.json">Manifest</a> <a href="./lease_calc.network.json">Agent network</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot"><div class="wrap">
+    <p>Lease Desk is a calculation aid, not accounting advice. It covers one lease with fixed payments, from the lessee's side. It does not cover modifications, remeasurement, variable payments or foreign currency.</p>
+  </div></footer>
+
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./site.js"></script>
+</body>
+</html>

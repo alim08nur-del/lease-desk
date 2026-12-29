@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lease_calc",
+      "front_man": "calculator",
+      "aliases": [
+        "lease_calc",
+        "calculator"
+      ],
+      "url": "lease_calc"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

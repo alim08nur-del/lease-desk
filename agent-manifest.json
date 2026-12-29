@@ -1,0 +1,85 @@
+{
+  "brand": "Lease Desk Assistant",
+  "networks": [
+    {
+      "name": "lease_calc",
+      "front_man": "calculator",
+      "hocon": "./lease_calc.network.json",
+      "description": "Describe a lease in plain words and get its IFRS 16 figures, checks, journal entries and an explanation.",
+      "tags": [
+        "finance",
+        "accounting",
+        "ifrs-16"
+      ],
+      "sample_queries": [
+        "We rent an office for 3 years at 1,000 a month, paid at the end of each month, 12% a year. Put it in the calculator.",
+        "Check the lease on the page. Is anything unusual?",
+        "Write the journal entries for the first month.",
+        "Explain in plain words why interest falls every month.",
+        "What would the liability be if we paid at the start of each month?",
+        "Can you remeasure the lease after a rent increase?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other sites may call this network."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "lease_calc",
+    "front_man": "calculator",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0b5d4e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "lease_calc",
+        "front_man": "calculator",
+        "aliases": [
+          "lease_calc",
+          "calculator"
+        ],
+        "url": "lease_calc"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "calculate_lease",
+      "build_schedule",
+      "journal_entries",
+      "validate_inputs",
+      "calc_vat",
+      "get_state",
+      "fill_form"
+    ]
+  }
+}
