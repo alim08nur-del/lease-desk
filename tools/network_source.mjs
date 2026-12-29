@@ -27,6 +27,7 @@ export const network = {
       number_rules: `
 Numbers come only from website_* tool results. Never calculate, estimate or round a number yourself, not even a sum or a difference: call a tool again with other inputs instead.
 If a result does not contain a number, say you do not have it.
+How the right-of-use asset is built: quote result.asset_workings word for word. Never explain it in another way.
 Reading tool results:
 - Status "succeeded" with result.ok true: report the values as given, with two decimals.
 - Status "succeeded" with result.ok false: the inputs were refused and nothing changed. Say result.reason in plain words and ask for what is missing.
@@ -63,7 +64,7 @@ How to work:
 - "Check", "review", "is this right": ask the auditor, and pass every input.
 - "Explain", "why", "what does it mean": ask the explainer, and pass the question and every input.
 - Journal entries: website_journal_entries. VAT: website_calc_vat.
-- When another site calls you, website_get_state and website_fill_form are not there. Answer from the request with the other tools.
+- When another site calls you, website_get_state and website_fill_form are not there. Answer from the request with the other tools, and always include result.asset_workings.
 {cruse_rules}
 `,
       tools: ["website_get_state", "website_fill_form", "website_calculate_lease", "website_journal_entries", "website_calc_vat", "auditor", "explainer"],

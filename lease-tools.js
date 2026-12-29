@@ -43,6 +43,17 @@ function refusal(v) {
   return { ok: false, reason: v.errors.map((e) => `${e.field}: ${e.message}`).join(" "), field: v.errors[0].field, errors: v.errors };
 }
 
+const money = (x) => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** How the right-of-use asset is built, as a sentence, so that an agent never has to reconstruct it. */
+export function assetWorkings(lease, summary) {
+  const parts = [`${money(summary.lease_liability)} lease liability`];
+  if (lease.timing === "advance") parts.push(`+ ${money(summary.paid_at_commencement - (lease.prepaid || 0))} first payment, made on day one`);
+  if (lease.prepaid) parts.push(`+ ${money(lease.prepaid)} prepaid`);
+  if (lease.initial_direct_costs) parts.push(`+ ${money(lease.initial_direct_costs)} direct costs`);
+  if (lease.incentives) parts.push(`- ${money(lease.incentives)} incentive from the landlord`);
+  return `${parts.join(" ")} = ${money(summary.rou_asset)} right-of-use asset`;
+}
+
 function split(args, names) {
   const lease = { ...args };
   const rest = {};
@@ -58,7 +69,8 @@ export const TOOLS = {
       const v = validateInputs(args);
       if (!v.ok) return refusal(v);
       const y = yearTotals(args);
-      return { ok: true, inputs: args, summary: calculateLease(args), at_commencement: y.opening, lease_years: y.years.slice(0, 50), notes: v.warnings, disclaimer: DISCLAIMER };
+      const summary = calculateLease(args);
+      return { ok: true, inputs: args, summary, asset_workings: assetWorkings(args, summary), at_commencement: y.opening, lease_years: y.years.slice(0, 50), notes: v.warnings, disclaimer: DISCLAIMER };
     },
   },
   build_schedule: {
